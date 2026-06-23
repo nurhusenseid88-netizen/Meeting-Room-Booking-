@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meeting Room Booking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .sidebar-link { transition: all 0.2s; }
+        .sidebar-link:hover, .sidebar-link.active { background-color: rgba(59, 130, 246, 0.1); color: #2563eb; border-right: 3px solid #2563eb; }
+        .card-hover { transition: transform 0.2s, box-shadow 0.2s; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); }
+        .modal-overlay { background-color: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); }
+        .status-badge { font-size: 0.75rem; padding: 0.25rem 0.75rem; border-radius: 9999px; font-weight: 600; }
+        .status-available { background-color: #dcfce7; color: #166534; }
+        .status-booked { background-color: #fee2e2; color: #991b1b; }
+        .status-pending { background-color: #fef3c7; color: #92400e; }
+        input:focus, select:focus, textarea:focus { outline: none; ring: 2px; border-color: #3b82f6; }
+        .chart-bar { transition: height 0.5s ease-out; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Login Page -->
+    <div id="loginPage" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-600 to-blue-800">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-calendar-check text-2xl text-blue-600"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-900">Meeting Room Booking</h1>
+                <p class="text-gray-500 mt-2">Sign in to your account</p>
+            </div>
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-3 top-3 text-gray-400"></i>
+                        <input type="text" id="loginUsername" class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" placeholder="Enter username" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-3 top-3 text-gray-400"></i>
+                        <input type="password" id="loginPassword" class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" placeholder="Enter password" required>
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition duration-200 shadow-lg hover:shadow-xl">
+                    Sign In
+                </button>
+            </form>
+            <div class="mt-6 p-4 bg-blue-50 rounded-lg text-sm text-blue-700">
+                <p class="font-semibold mb-1">Demo Credentials:</p>
+                <p>Admin: <span class="font-mono">admin</span> / <span class="font-mono">admin123</span></p>
+                <p>User: <span class="font-mono">john.doe</span> / <span class="font-mono">user123</span></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="appPage" class="hidden min-h-screen flex">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white shadow-lg flex flex-col">
+            <div class="p-6 border-b">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-calendar-check text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg text-gray-900">MRBS</h1>
+                        <p class="text-xs text-gray-500">Meeting Room System</p>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+                <div id="adminMenu" class="hidden space-y-1">
+                    <p class="px-4 py-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">Administration</p>
+                    <a href="#" onclick="showSection('dashboard')" class="sidebar-link active flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg">
+                        <i class="fas fa-chart-line w-5"></i> Dashboard
+                    </a>
+                    <a href="#" onclick="showSection('rooms')" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg">
+                        <i class="fas fa-door-open w-5"></i> Meeting Rooms
+                    </a>
+                    <a href="#" onclick="showSection('users')" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg">
+                        <i class="fas fa-users w-5"></i> User Management
+                    </a>
+                    <a href="#" onclick="showSection('bookings')" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg">
+                        <i class="fas fa-calendar-alt w-5"></i> All Bookings
+                    </a>
+                    <a href="#" onclick="showSection('reports')" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg">
+                        <i class="fas fa-chart-bar w-5"></i> Reports & Stats
+                    </a>
+                </div>
+
+                <div id="userMenu" class="hidden space-y-1">
+                    <p class="px-4 py-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">Booking</p>
+                    <a href="#" onclick="showSection('userDashboard')" class="sidebar-link active flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg">
+                        <i class="fas fa-home w-5"></i> Available Rooms
+                    </a>
+                    <a href="#" onclick="showSection('myBookings')" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg">
+                        <i class="fas fa-history w-5"></i> My Bookings
+                    </a>
+                </div>
+            </nav>
+
+            <div class="p-4 border-t">
+                <div class="flex items-center gap-3 px-4 py-3 bg-gray-50 rounded-lg">
+                    <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-blue-600 text-sm"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p id="currentUserName" class="text-sm font-medium text-gray-900 truncate">User</p>
+                        <p id="currentUserRole" class="text-xs text-gray-500 capitalize">Role</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="w-full mt-3 flex items-center justify-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- Header -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="px-8 py-4 flex justify-between items-center">
+                    <h2 id="pageTitle" class="text-2xl font-bold text-gray-800">Dashboard</h2>
+                    <div class="flex items-center gap-4">
+                        <span id="currentDate" class="text-sm text-gray-500"></span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="p-8">
+                <!-- Admin Dashboard -->
+                <div id="dashboard" class="section fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 mb-1">Total Rooms</p>
+                                    <p id="statTotalRooms" class="text-3xl font-bold text-gray-900">0</p>
+                                </div>
+                                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-door-open text-blue-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 mb-1">Currently Booked</p>
+                                    <p id="statBookedRooms" class="text-3xl font-bold text-red-600">0</p>
+                                </div>
+                                <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-calendar-times text-red-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 mb-1">Available Now</p>
+                                    <p id="statAvailableRooms" class="text-3xl font-bold text-green-600">0</p>
+                                </div>
+                                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 mb-1">Total Bookings</p>
+                                    <p id="statTotalBookings" class="text-3xl font-bold text-blue-600">0</p>
+                                </div>
+                                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-calendar-check text-purple-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="text-lg font-semibold mb-4">Recent Bookings</h3>
+                            <div id="recentBookingsList" class="space-y-3">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="text-lg font-semibold mb-4">Room Utilization</h3>
+                            <div id="roomUtilizationChart" class="space-y-3">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Meeting Rooms Management -->
+                <div id="rooms" class="section hidden fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <p class="text-gray-600">Manage all meeting rooms in the system</p>
+                        <button onclick="openRoomModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition flex items-center gap-2">
+                            <i class="fas fa-plus"></i> Add Room
+                        </button>
+                    </div>
+                    <div id="roomsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- User Management -->
+                <div id="users" class="section hidden fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <p class="text-gray-600">Create and manage user accounts</p>
+                        <button onclick="openUserModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition flex items-center gap-2">
+                            <i class="fas fa-plus"></i> Add User
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Name</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Username</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Department</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Role</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
+                                    <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTable" class="divide-y divide-gray-100">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- All Bookings -->
+                <div id="bookings" class="section hidden fade-in">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="p-6 border-b flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">All Bookings</h3>
+                            <div class="flex gap-2">
+                                <input type="date" id="bookingFilterDate" class="border rounded-lg px-3 py-2 text-sm" onchange="renderAllBookings()">
+                                <select id="bookingFilterRoom" class="border rounded-lg px-3 py-2 text-sm" onchange="renderAllBookings()">
+                                    <option value="">All Rooms</option>
+                                </select>
+                            </div>
+                        </div>
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Room</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Date</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Time</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Booked By</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Guests</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Tea Service</th>
+                                    <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allBookingsTable" class="divide-y divide-gray-100">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Reports -->
+                <div id="reports" class="section hidden fade-in">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Department</label>
+                            <select id="reportFilterDept" class="w-full border rounded-lg px-3 py-2" onchange="generateReports()">
+                                <option value="">All Departments</option>
+                            </select>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Building</label>
+                            <select id="reportFilterBuilding" class="w-full border rounded-lg px-3 py-2" onchange="generateReports()">
+                                <option value="">All Buildings</option>
+                            </select>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Date Range</label>
+                            <div class="flex gap-2">
+                                <input type="date" id="reportDateFrom" class="flex-1 border rounded-lg px-3 py-2" onchange="generateReports()">
+                                <input type="date" id="reportDateTo" class="flex-1 border rounded-lg px-3 py-2" onchange="generateReports()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="text-lg font-semibold mb-4">Booking Trends</h3>
+                            <div id="bookingTrendsChart" class="h-64 flex items-end justify-around gap-2 border-b border-l border-gray-200 pb-2 pl-2">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="text-lg font-semibold mb-4">Most Used Rooms</h3>
+                            <div id="mostUsedRoomsChart" class="space-y-3">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="text-lg font-semibold mb-4">Department Utilization</h3>
+                            <div id="deptUtilizationChart" class="space-y-3">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="text-lg font-semibold mb-4">Tea Service Requests</h3>
+                            <div class="flex items-center justify-center h-48">
+                                <div class="text-center">
+                                    <p class="text-4xl font-bold text-blue-600" id="teaServiceCount">0</p>
+                                    <p class="text-gray-500 mt-2">Total Requests</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Dashboard -->
+                <div id="userDashboard" class="section hidden fade-in">
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold mb-4">Available Meeting Rooms</h3>
+                        <div class="flex gap-4 mb-6">
+                            <input type="date" id="userSearchDate" class="border rounded-lg px-4 py-2" onchange="renderUserRooms()">
+                            <select id="userSearchBuilding" class="border rounded-lg px-4 py-2" onchange="renderUserRooms()">
+                                <option value="">All Buildings</option>
+                            </select>
+                        </div>
+                        <div id="userRoomsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- My Bookings -->
+                <div id="myBookings" class="section hidden fade-in">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="p-6 border-b">
+                            <h3 class="text-lg font-semibold">My Booking History</h3>
+                        </div>
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Room</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Date</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Time</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
+                                    <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="myBookingsTable" class="divide-y divide-gray-100">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Room Modal -->
+    <div id="roomModal" class="fixed inset-0 modal-overlay hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b sticky top-0 bg-white rounded-t-2xl">
+                <h3 class="text-xl font-bold" id="roomModalTitle">Add Meeting Room</h3>
+            </div>
+            <form id="roomForm" class="p-6 space-y-4">
+                <input type="hidden" id="roomId">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Building Number</label>
+                        <input type="text" id="roomBuilding" class="w-full border rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Floor Number</label>
+                        <input type="text" id="roomFloor" class="w-full border rounded-lg px-3 py-2" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Department/Office</label>
+                    <select id="roomDepartment" class="w-full border rounded-lg px-3 py-2" required>
+                        <option value="Director Office">Director Office</option>
+                        <option value="Deputy Director Office">Deputy Director Office</option>
+                        <option value="Business Statistics">Business Statistics</option>
+                        <option value="Household Statistics">Household Statistics</option>
+                        <option value="Other Departments">Other Departments</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Room Name/Identifier</label>
+                    <input type="text" id="roomName" class="w-full border rounded-lg px-3 py-2" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Maximum Capacity</label>
+                    <input type="number" id="roomCapacity" class="w-full border rounded-lg px-3 py-2" required min="1">
+                </div>
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" onclick="closeModal('roomModal')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Save Room</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- User Modal -->
+    <div id="userModal" class="fixed inset-0 modal-overlay hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b sticky top-0 bg-white rounded-t-2xl">
+                <h3 class="text-xl font-bold" id="userModalTitle">Add User</h3>
+            </div>
+            <form id="userForm" class="p-6 space-y-4">
+                <input type="hidden" id="userId">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                    <input type="text" id="userFullName" class="w-full border rounded-lg px-3 py-2" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                    <input type="text" id="userUsername" class="w-full border rounded-lg px-3 py-2" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email (Optional)</label>
+                    <input type="email" id="userEmail" class="w-full border rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
+                    <select id="userDepartment" class="w-full border rounded-lg px-3 py-2" required>
+                        <option value="Director Office">Director Office</option>
+                        <option value="Deputy Director Office">Deputy Director Office</option>
+                        <option value="Business Statistics">Business Statistics</option>
+                        <option value="Household Statistics">Household Statistics</option>
+                        <option value="Other Departments">Other Departments</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Role</label>
+                    <select id="userRole" class="w-full border rounded-lg px-3 py-2" required>
+                        <option value="Registered User">Registered User</option>
+                        <option value="Administrator">Administrator</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="userPassword" class="w-full border rounded-lg px-3 py-2" required>
+                </div>
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" onclick="closeModal('userModal')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Save User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="fixed inset-0 modal-overlay hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b sticky top-0 bg-white rounded-t-2xl">
+                <h3 class="text-xl font-bold">Book Meeting Room</h3>
+                <p id="bookingRoomInfo" class="text-sm text-gray-500 mt-1"></p>
+            </div>
+            <form id="bookingForm" class="p-6 space-y-4">
+                <input type="hidden" id="bookingRoomId">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Meeting Date</label>
+                    <input type="date" id="bookingDate" class="w-full border rounded-lg px-3 py-2" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Start Time</label>
+                        <input type="time" id="bookingStartTime" class="w-full border rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">End Time</label>
+                        <input type="time" id="bookingEndTime" class="w-full border rounded-lg px-3 py-2" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Number of Guests</label>
+                    <input type="number" id="bookingGuests" class="w-full border rounded-lg px-3 py-2" required min="1">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Tea Service Required</label>
+                    <select id="bookingTea" class="w-full border rounded-lg px-3 py-2">
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" onclick="closeModal('bookingModal')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Confirm Booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <div class="bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3">
+            <i id="toastIcon" class="fas fa-check-circle text-green-400"></i>
+            <span id="toastMessage">Operation successful</span>
+        </div>
+    </div>
+
+    <script>
+        // Data Storage
+        let users = JSON.parse(localStorage.getItem('mrbs_users')) || [
+            { id: 1, fullName: 'System Admin', username: 'admin', email: 'admin@company.com', department: 'Director Office', role: 'Administrator', password: 'admin123', active: true },
+            { id: 2, fullName: 'John Doe', username: 'john.doe', email: 'john@company.com', department: 'Business Statistics', role: 'Registered User', password: 'user123', active: true },
+            { id: 3, fullName: 'Jane Smith', username: 'jane.smith', email: 'jane@company.com', department: 'Household Statistics', role: 'Registered User', password: 'user123', active: true }
+        ];
+
+        let rooms = JSON.parse(localStorage.getItem('mrbs_rooms')) || [
+            { id: 1, building: 'A', floor: '1', department: 'Director Office', name: 'Director Conference Room', capacity: 20 },
+            { id: 2, building: 'A', floor: '2', department: 'Deputy Director Office', name: 'Deputy Meeting Room', capacity: 15 },
+            { id: 3, building: 'B', floor: '1', department: 'Business Statistics', name: 'Stats Analysis Room', capacity: 10 },
+            { id: 4, building: 'B', floor: '2', department: 'Household Statistics', name: 'Household Data Room', capacity: 12 },
+            { id: 5, building: 'C', floor: '1', department: 'Other Departments', name: 'General Meeting Hall', capacity: 50 }
+        ];
+
+        let bookings = JSON.parse(localStorage.getItem('mrbs_bookings')) || [
+            { id: 1, roomId: 1, date: new Date().toISOString().split('T')[0], startTime: '09:00', endTime: '11:00', userId: 2, guests: 8, teaService: 'Yes', status: 'Confirmed' },
+            { id: 2, roomId: 3, date: new Date().toISOString().split('T')[0], startTime: '14:00', endTime: '16:00', userId: 3, guests: 6, teaService: 'No', status: 'Confirmed' }
+        ];
+
+        let currentUser = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('userSearchDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('bookingDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('bookingFilterDate').value = new Date().toISOString().split('T')[0];
+            
+            // Set default date range for reports
+            const today = new Date();
+            const thirtyDaysAgo = new Date(today.getTime() - (30 * 24 * 60 * 60 * 1000));
+            document.getElementById('reportDateFrom').value = thirtyDaysAgo.toISOString().split('T')[0];
+            document.getElementById('reportDateTo').value = today.toISOString().split('T')[0];
+        });
+
+        // Login
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            const user = users.find(u => u.username === username && u.password === password && u.active);
+            
+            if (user) {
+                currentUser = user;
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('appPage').classList.remove('hidden');
+                document.getElementById('currentUserName').textContent = user.fullName;
+                document.getElementById('currentUserRole').textContent = user.role;
+                
+                if (user.role === 'Administrator') {
+                    document.getElementById('adminMenu').classList.remove('hidden');
+                    document.getElementById('userMenu').classList.add('hidden');
+                    showSection('dashboard');
+                } else {
+                    document.getElementById('adminMenu').classList.add('hidden');
+                    document.getElementById('userMenu').classList.remove('hidden');
+                    showSection('userDashboard');
+                }
+                showToast('Login successful', 'success');
+            } else {
+                showToast('Invalid credentials or account disabled', 'error');
+            }
+        });
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('appPage').classList.add('hidden');
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('loginForm').reset();
+        }
+
+        // Navigation
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(sectionId).classList.remove('hidden');
+            
+            document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+            event.target.closest('a').classList.add('active');
+            
+            const titles = {
+                'dashboard': 'Dashboard',
+                'rooms': 'Meeting Rooms',
+                'users': 'User Management',
+                'bookings': 'All Bookings',
+                'reports': 'Reports & Statistics',
+                'userDashboard': 'Available Rooms',
+                'myBookings': 'My Bookings'
+            };
+            document.getElementById('pageTitle').textContent = titles[sectionId] || 'Dashboard';
+            
+            if (sectionId === 'dashboard') updateDashboard();
+            if (sectionId === 'rooms') renderRooms();
+            if (sectionId === 'users') renderUsers();
+            if (sectionId === 'bookings') renderAllBookings();
+            if (sectionId === 'reports') generateReports();
+            if (sectionId === 'userDashboard') renderUserRooms();
+            if (sectionId === 'myBookings') renderMyBookings();
+        }
+
+        // Dashboard
+        function updateDashboard() {
+            const now = new Date();
+            const currentTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+            const today = now.toISOString().split('T')[0];
+            
+            document.getElementById('statTotalRooms').textContent = rooms.length;
+            
+            const activeBookings = bookings.filter(b => b.date === today && b.startTime <= currentTime && b.endTime > currentTime);
+            document.getElementById('statBookedRooms').textContent = activeBookings.length;
+            document.getElementById('statAvailableRooms').textContent = rooms.length - activeBookings.length;
+            document.getElementById('statTotalBookings').textContent = bookings.length;
+            
+            // Recent bookings
+            const recent = bookings.slice(-5).reverse();
+            const recentHtml = recent.map(b => {
+                const room = rooms.find(r => r.id === b.roomId);
+                const user = users.find(u => u.id === b.userId);
+                return `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div>
+                            <p class="font-medium text-sm">${room ? room.name : 'Unknown Room'}</p>
+                            <p class="text-xs text-gray-500">${b.date} | ${b.startTime} - ${b.endTime}</p>
+                        </div>
+                        <span class="status-badge status-booked">Booked</span>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('recentBookingsList').innerHTML = recentHtml || '<p class="text-gray-500 text-sm">No recent bookings</p>';
+            
+            // Room utilization
+            const roomUsage = {};
+            rooms.forEach(r => roomUsage[r.id] = 0);
+            bookings.forEach(b => roomUsage[b.roomId] = (roomUsage[b.roomId] || 0) + 1);
+            
+            const maxUsage = Math.max(...Object.values(roomUsage), 1);
+            const utilHtml = rooms.map(r => {
+                const usage = roomUsage[r.id] || 0;
+                const percentage = (usage / maxUsage) * 100;
+                return `
+                    <div>
+                        <div class="flex justify-between text-sm mb-1">
+                            <span>${r.name}</span>
+                            <span class="text-gray-500">${usage} bookings</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('roomUtilizationChart').innerHTML = utilHtml;
+        }
+
+        // Rooms Management
+        function renderRooms() {
+            const html = rooms.map(room => `
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-door-open text-blue-600 text-xl"></i>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="editRoom(${room.id})" class="text-blue-600 hover:bg-blue-50 p-2 rounded-lg transition">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteRoom(${room.id})" class="text-red-600 hover:bg-red-50 p-2 rounded-lg transition">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">${room.name}</h3>
+                    <div class="space-y-2 text-sm text-gray-600">
+                        <p><i class="fas fa-building w-5 text-gray-400"></i> Building ${room.building}, Floor ${room.floor}</p>
+                        <p><i class="fas fa-briefcase w-5 text-gray-400"></i> ${room.department}</p>
+                        <p><i class="fas fa-users w-5 text-gray-400"></i> Capacity: ${room.capacity}</p>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('roomsList').innerHTML = html || '<p class="text-gray-500 col-span-3 text-center py-8">No rooms found</p>';
+        }
+
+        function openRoomModal() {
+            document.getElementById('roomForm').reset();
+            document.getElementById('roomId').value = '';
+            document.getElementById('roomModalTitle').textContent = 'Add Meeting Room';
+            document.getElementById('roomModal').classList.remove('hidden');
+        }
+
+        function editRoom(id) {
+            const room = rooms.find(r => r.id === id);
+            if (!room) return;
+            document.getElementById('roomId').value = room.id;
+            document.getElementById('roomBuilding').value = room.building;
+            document.getElementById('roomFloor').value = room.floor;
+            document.getElementById('roomDepartment').value = room.department;
+            document.getElementById('roomName').value = room.name;
+            document.getElementById('roomCapacity').value = room.capacity;
+            document.getElementById('roomModalTitle').textContent = 'Edit Meeting Room';
+            document.getElementById('roomModal').classList.remove('hidden');
+        }
+
+        function deleteRoom(id) {
+            if (!confirm('Are you sure you want to delete this room?')) return;
+            rooms = rooms.filter(r => r.id !== id);
+            bookings = bookings.filter(b => b.roomId !== id);
+            saveData();
+            renderRooms();
+            showToast('Room deleted successfully', 'success');
+        }
+
+        document.getElementById('roomForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('roomId').value;
+            const roomData = {
+                id: id ? parseInt(id) : Date.now(),
+                building: document.getElementById('roomBuilding').value,
+                floor: document.getElementById('roomFloor').value,
+                department: document.getElementById('roomDepartment').value,
+                name: document.getElementById('roomName').value,
+                capacity: parseInt(document.getElementById('roomCapacity').value)
+            };
+            
+            if (id) {
+                const index = rooms.findIndex(r => r.id === parseInt(id));
+                rooms[index] = roomData;
+            } else {
+                rooms.push(roomData);
+            }
+            
+            saveData();
+            closeModal('roomModal');
+            renderRooms();
+            showToast(id ? 'Room updated' : 'Room added', 'success');
+        });
+
+        // Users Management
+        function renderUsers() {
+            const html = users.map(user => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-gray-500 text-sm"></i>
+                            </div>
+                            <span class="font-medium text-sm">${user.fullName}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-600">${user.username}</td>
+                    <td class="px-6 py-4 text-sm text-gray-600">${user.department}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium ${user.role === 'Administrator' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">
+                            ${user.role}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium ${user.active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                            ${user.active ? 'Active' : 'Disabled'}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <button onclick="editUser(${user.id})" class="text-blue-600 hover:text-blue-800 mr-3">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="toggleUserStatus(${user.id})" class="${user.active ? 'text-red-600 hover:text-red-800' : 'text-green-600 hover:text-green-800'}">
+                            <i class="fas ${user.active ? 'fa-ban' : 'fa-check-circle'}"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            document.getElementById('usersTable').innerHTML = html;
+        }
+
+        function openUserModal() {
+            document.getElementById('userForm').reset();
+            document.getElementById('userId').value = '';
+            document.getElementById('userModalTitle').textContent = 'Add User';
+            document.getElementById('userModal').classList.remove('hidden');
+        }
+
+        function editUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+            document.getElementById('userId').value = user.id;
+            document.getElementById('userFullName').value = user.fullName;
+            document.getElementById('userUsername').value = user.username;
+            document.getElementById('userEmail').value = user.email || '';
+            document.getElementById('userDepartment').value = user.department;
+            document.getElementById('userRole').value = user.role;
+            document.getElementById('userPassword').value = user.password;
+            document.getElementById('userModalTitle').textContent = 'Edit User';
+            document.getElementById('userModal').classList.remove('hidden');
+        }
+
+        function toggleUserStatus(id) {
+            const user = users.find(u => u.id === id);
+            if (user) {
+                user.active = !user.active;
+                saveData();
+                renderUsers();
+                showToast(user.active ? 'User activated' : 'User disabled', 'success');
+            }
+        }
+
+        document.getElementById('userForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('userId').value;
+            const userData = {
+                id: id ? parseInt(id) : Date.now(),
+                fullName: document.getElementById('userFullName').value,
+                username: document.getElementById('userUsername').value,
+                email: document.getElementById('userEmail').value,
+                department: document.getElementById('userDepartment').value,
+                role: document.getElementById('userRole').value,
+                password: document.getElementById('userPassword').value,
+                active: true
+            };
+            
+            if (id) {
+                const index = users.findIndex(u => u.id === parseInt(id));
+                users[index] = { ...users[index], ...userData };
+            } else {
+                users.push(userData);
+            }
+            
+            saveData();
+            closeModal('userModal');
+            renderUsers();
+            showToast(id ? 'User updated' : 'User created', 'success');
+        });
+
+        // User Dashboard
+        function renderUserRooms() {
+            const date = document.getElementById('userSearchDate').value;
+            const building = document.getElementById('userSearchBuilding').value;
+            
+            let filteredRooms = rooms;
+            if (building) filteredRooms = filteredRooms.filter(r => r.building === building);
+            
+            // Update building filter options
+            const buildings = [...new Set(rooms.map(r => r.building))];
+            const buildingSelect = document.getElementById('userSearchBuilding');
+            if (buildingSelect.options.length <= 1) {
+                buildings.forEach(b => {
+                    const option = document.createElement('option');
+                    option.value = b;
+                    option.textContent = `Building ${b}`;
+                    buildingSelect.appendChild(option);
+                });
+            }
+            
+            const html = filteredRooms.map(room => {
+                const isBooked = isRoomBooked(room.id, date);
+                const statusClass = isBooked ? 'status-booked' : 'status-available';
+                const statusText = isBooked ? 'Booked' : 'Available';
+                
+                return `
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 ${isBooked ? 'bg-red-100' : 'bg-green-100'} rounded-lg flex items-center justify-center">
+                                <i class="fas fa-door-open ${isBooked ? 'text-red-600' : 'text-green-600'} text-xl"></i>
+                            </div>
+                            <span class="status-badge ${statusClass}">${statusText}</span>
+                        </div>
+                        <h3 class="font-semibold text-lg mb-2">${room.name}</h3>
+                        <div class="space-y-2 text-sm text-gray-600 mb-4">
+                            <p><i class="fas fa-building w-5 text-gray-400"></i> Building ${room.building}, Floor ${room.floor}</p>
+                            <p><i class="fas fa-briefcase w-5 text-gray-400"></i> ${room.department}</p>
+                            <p><i class="fas fa-users w-5 text-gray-400"></i> Capacity: ${room.capacity}</p>
+                        </div>
+                        <button onclick="openBookingModal(${room.id})" class="w-full ${isBooked ? 'bg-gray-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'} text-white py-2 rounded-lg transition" ${isBooked ? 'disabled' : ''}>
+                            ${isBooked ? 'Unavailable' : 'Book Now'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('userRoomsList').innerHTML = html || '<p class="text-gray-500 col-span-3 text-center py-8">No rooms found</p>';
+        }
+
+        function isRoomBooked(roomId, date) {
+            return bookings.some(b => b.roomId === roomId && b.date === date);
+        }
+
+        function openBookingModal(roomId) {
+            const room = rooms.find(r => r.id === roomId);
+            if (!room) return;
+            document.getElementById('bookingRoomId').value = roomId;
+            document.getElementById('bookingRoomInfo').textContent = `${room.name} (Building ${room.building}, Floor ${room.floor})`;
+            document.getElementById('bookingForm').reset();
+            document.getElementById('bookingDate').value = document.getElementById('userSearchDate').value;
+            document.getElementById('bookingModal').classList.remove('hidden');
+        }
+
+        document.getElementById('bookingForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const roomId = parseInt(document.getElementById('bookingRoomId').value);
+            const date = document.getElementById('bookingDate').value;
+            const startTime = document.getElementById('bookingStartTime').value;
+            const endTime = document.getElementById('bookingEndTime').value;
+            
+            if (startTime >= endTime) {
+                showToast('End time must be after start time', 'error');
+                return;
+            }
+            
+            // Check for conflicts
+            const hasConflict = bookings.some(b => 
+                b.roomId === roomId && 
+                b.date === date && 
+                ((startTime >= b.startTime && startTime < b.endTime) ||
+                 (endTime > b.startTime && endTime <= b.endTime) ||
+                 (startTime <= b.startTime && endTime >= b.endTime))
+            );
+            
+            if (hasConflict) {
+                showToast('Room is already booked for this time slot', 'error');
+                return;
+            }
+            
+            const newBooking = {
+                id: Date.now(),
+                roomId: roomId,
+                date: date,
+                startTime: startTime,
+                endTime: endTime,
+                userId: currentUser.id,
+                guests: parseInt(document.getElementById('bookingGuests').value),
+                teaService: document.getElementById('bookingTea').value,
+                status: 'Confirmed'
+            };
+            
+            bookings.push(newBooking);
+            saveData();
+            closeModal('bookingModal');
+            renderUserRooms();
+            showToast('Booking confirmed successfully', 'success');
+        });
+
+        // My Bookings
+        function renderMyBookings() {
+            const myBookings = bookings.filter(b => b.userId === currentUser.id).sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            const html = myBookings.map(b => {
+                const room = rooms.find(r => r.id === b.roomId);
+                const isPast = new Date(b.date) < new Date().setHours(0,0,0,0);
+                return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 font-medium text-sm">${room ? room.name : 'Unknown'}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">${b.date}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">${b.startTime} - ${b.endTime}</td>
+                        <td class="px-6 py-4">
+                            <span class="status-badge ${isPast ? 'bg-gray-100 text-gray-600' : 'bg-green-100 text-green-700'}">
+                                ${isPast ? 'Completed' : 'Upcoming'}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            ${!isPast ? `
+                                <button onclick="cancelBooking(${b.id})" class="text-red-600 hover:text-red-800">
+                                    <i class="fas fa-times-circle"></i> Cancel
+                                </button>
+                            ` : '-'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            
+            document.getElementById('myBookingsTable').innerHTML = html || '<tr><td colspan="5" class="text-center py-8 text-gray-500">No bookings found</td></tr>';
+        }
+
+        function cancelBooking(id) {
+            if (!confirm('Are you sure you want to cancel this booking?')) return;
+            bookings = bookings.filter(b => b.id !== id);
+            saveData();
+            renderMyBookings();
+            showToast('Booking cancelled', 'success');
+        }
+
+        // All Bookings (Admin)
+        function renderAllBookings() {
+            const dateFilter = document.getElementById('bookingFilterDate').value;
+            const roomFilter = document.getElementById('bookingFilterRoom').value;
+            
+            // Update room filter options
+            const roomSelect = document.getElementById('bookingFilterRoom');
+            if (roomSelect.options.length <= 1) {
+                rooms.forEach(r => {
+                    const option = document.createElement('option');
+                    option.value = r.id;
+                    option.textContent = r.name;
+                    roomSelect.appendChild(option);
+                });
+            }
+            
+            let filtered = bookings;
+            if (dateFilter) filtered = filtered.filter(b => b.date === dateFilter);
+            if (roomFilter) filtered = filtered.filter(b => b.roomId === parseInt(roomFilter));
+            
+            const html = filtered.map(b => {
+                const room = rooms.find(r => r.id === b.roomId);
+                const user = users.find(u => u.id === b.userId);
+                return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 font-medium text-sm">${room ? room.name : 'Unknown'}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">${b.date}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">${b.startTime} - ${b.endTime}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">${user ? user.fullName : 'Unknown'}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">${b.guests}</td>
+                        <td class="px-6 py-4">
+                            <span class="status-badge ${b.teaService === 'Yes' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}">
+                                ${b.teaService}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <button onclick="adminCancelBooking(${b.id})" class="text-red-600 hover:text-red-800">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            
+            document.getElementById('allBookingsTable').innerHTML = html || '<tr><td colspan="7" class="text-center py-8 text-gray-500">No bookings found</td></tr>';
+        }
+
+        function adminCancelBooking(id) {
+            if (!confirm('Cancel this booking?')) return;
+            bookings = bookings.filter(b => b.id !== id);
+            saveData();
+            renderAllBookings();
+            showToast('Booking cancelled', 'success');
+        }
+
+        // Reports
+        function generateReports() {
+            const deptFilter = document.getElementById('reportFilterDept').value;
+            const buildingFilter = document.getElementById('reportFilterBuilding').value;
+            const dateFrom = document.getElementById('reportDateFrom').value;
+            const dateTo = document.getElementById('reportDateTo').value;
+            
+            // Update filter options
+            const depts = [...new Set(rooms.map(r => r.department))];
+            const deptSelect = document.getElementById('reportFilterDept');
+            if (deptSelect.options.length <= 1) {
+                depts.forEach(d => {
+                    const option = document.createElement('option');
+                    option.value = d;
+                    option.textContent = d;
+                    deptSelect.appendChild(option);
+                });
+            }
+            
+            const buildings = [...new Set(rooms.map(r => r.building))];
+            const buildingSelect = document.getElementById('reportFilterBuilding');
+            if (buildingSelect.options.length <= 1) {
+                buildings.forEach(b => {
+                    const option = document.createElement('option');
+                    option.value = b;
+                    option.textContent = `Building ${b}`;
+                    buildingSelect.appendChild(option);
+                });
+            }
+            
+            let filteredBookings = bookings;
+            if (dateFrom) filteredBookings = filteredBookings.filter(b => b.date >= dateFrom);
+            if (dateTo) filteredBookings = filteredBookings.filter(b => b.date <= dateTo);
+            
+            if (deptFilter) {
+                const deptRooms = rooms.filter(r => r.department === deptFilter).map(r => r.id);
+                filteredBookings = filteredBookings.filter(b => deptRooms.includes(b.roomId));
+            }
+            
+            if (buildingFilter) {
+                const buildingRooms = rooms.filter(r => r.building === buildingFilter).map(r => r.id);
+                filteredBookings = filteredBookings.filter(b => buildingRooms.includes(b.roomId));
+            }
+            
+            // Tea service count
+            const teaCount = filteredBookings.filter(b => b.teaService === 'Yes').length;
+            document.getElementById('teaServiceCount').textContent = teaCount;
+            
+            // Booking trends (last 7 days)
+            const trends = {};
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                const dateStr = d.toISOString().split('T')[0];
+                trends[dateStr] = filteredBookings.filter(b => b.date === dateStr).length;
+            }
+            
+            const maxTrend = Math.max(...Object.values(trends), 1);
+            const trendHtml = Object.entries(trends).map(([date, count]) => {
+                const height = (count / maxTrend) * 100;
+                const dayName = new Date(date).toLocaleDateString('en-US', { weekday: 'short' });
+                return `
+                    <div class="flex flex-col items-center flex-1">
+                        <div class="w-full bg-blue-500 rounded-t chart-bar relative group" style="height: ${Math.max(height, 5)}%">
+                            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 hidden group-hover:block bg-gray-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap">
+                                ${count} bookings
+                            </div>
+                        </div>
+                        <span class="text-xs text-gray-500 mt-2">${dayName}</span>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('bookingTrendsChart').innerHTML = trendHtml;
+            
+            // Most used rooms
+            const roomCounts = {};
+            filteredBookings.forEach(b => {
+                roomCounts[b.roomId] = (roomCounts[b.roomId] || 0) + 1;
+            });
+            
+            const sortedRooms = Object.entries(roomCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+            
+            const maxRoomCount = Math.max(...Object.values(roomCounts), 1);
+            const mostUsedHtml = sortedRooms.map(([roomId, count]) => {
+                const room = rooms.find(r => r.id === parseInt(roomId));
+                const percentage = (count / maxRoomCount) * 100;
+                return `
+                    <div>
+                        <div class="flex justify-between text-sm mb-1">
+                            <span>${room ? room.name : 'Unknown'}</span>
+                            <span class="text-gray-500">${count} bookings</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-purple-600 h-2 rounded-full" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('mostUsedRoomsChart').innerHTML = mostUsedHtml || '<p class="text-gray-500 text-sm">No data available</p>';
+            
+            // Department utilization
+            const deptCounts = {};
+            filteredBookings.forEach(b => {
+                const room = rooms.find(r => r.id === b.roomId);
+                if (room) {
+                    deptCounts[room.department] = (deptCounts[room.department] || 0) + 1;
+                }
+            });
+            
+            const maxDeptCount = Math.max(...Object.values(deptCounts), 1);
+            const deptHtml = Object.entries(deptCounts).map(([dept, count]) => {
+                const percentage = (count / maxDeptCount) * 100;
+                return `
+                    <div>
+                        <div class="flex justify-between text-sm mb-1">
+                            <span>${dept}</span>
+                            <span class="text-gray-500">${count} bookings</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-green-600 h-2 rounded-full" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('deptUtilizationChart').innerHTML = deptHtml || '<p class="text-gray-500 text-sm">No data available</p>';
+        }
+
+        // Utilities
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+            
+            msg.textContent = message;
+            icon.className = type === 'success' ? 'fas fa-check-circle text-green-400' : 'fas fa-exclamation-circle text-red-400';
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function saveData() {
+            localStorage.setItem('mrbs_users', JSON.stringify(users));
+            localStorage.setItem('mrbs_rooms', JSON.stringify(rooms));
+            localStorage.setItem('mrbs_bookings', JSON.stringify(bookings));
+        }
+
+        // Close modals on outside click
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal-overlay')) {
+                event.target.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
